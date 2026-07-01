@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"stellarbill-backend/internal/messages"
 	"stellarbill-backend/internal/outbox"
 )
 
@@ -18,24 +19,24 @@ func NewWebhookAttemptsHandler(repo outbox.AttemptRepository) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		tenantID, ok := c.Get("tenantID")
 		if !ok || tenantID == "" {
-			RespondWithError(c, http.StatusUnauthorized, ErrorCodeUnauthorized, "missing tenant context")
+			RespondWithError(c, http.StatusUnauthorized, ErrorCodeUnauthorized, messages.Text(messages.MsgMissingTenantContext))
 			return
 		}
 		tid, ok := tenantID.(string)
 		if !ok || tid == "" {
-			RespondWithError(c, http.StatusUnauthorized, ErrorCodeUnauthorized, "invalid tenant context")
+			RespondWithError(c, http.StatusUnauthorized, ErrorCodeUnauthorized, messages.Text(messages.MsgInvalidTenantContext))
 			return
 		}
 
 		eventID, err := uuid.Parse(c.Param("id"))
 		if err != nil {
-			RespondWithError(c, http.StatusBadRequest, ErrorCodeBadRequest, "invalid webhook id")
+			RespondWithError(c, http.StatusBadRequest, ErrorCodeBadRequest, messages.Text(messages.MsgInvalidWebhookID))
 			return
 		}
 
 		attempts, err := repo.ListAttempts(tid, eventID)
 		if err != nil {
-			RespondWithError(c, http.StatusInternalServerError, ErrorCodeInternalError, "failed to retrieve attempts")
+			RespondWithError(c, http.StatusInternalServerError, ErrorCodeInternalError, messages.Text(messages.MsgFailedRetrieveAttempts))
 			return
 		}
 

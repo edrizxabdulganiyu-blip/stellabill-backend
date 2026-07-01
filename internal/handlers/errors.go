@@ -7,8 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"stellarbill-backend/internal/service"
+	"stellarbill-backend/internal/messages"
 	"stellarbill-backend/internal/security"
+	"stellarbill-backend/internal/service"
 )
 
 // ErrorCode represents a standardized error code
@@ -27,15 +28,15 @@ const (
 	ErrorCodeUnknownField ErrorCode = "UNKNOWN_FIELD"
 
 	// Server errors
-	ErrorCodeInternalError ErrorCode = "INTERNAL_ERROR"
+	ErrorCodeInternalError      ErrorCode = "INTERNAL_ERROR"
 	ErrorCodeServiceUnavailable ErrorCode = "SERVICE_UNAVAILABLE"
 )
 
 // ErrorEnvelope represents a standardized error response
 type ErrorEnvelope struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-	TraceID string `json:"trace_id"`
+	Code    string                 `json:"code"`
+	Message string                 `json:"message"`
+	TraceID string                 `json:"trace_id"`
 	Details map[string]interface{} `json:"details,omitempty"`
 }
 
@@ -79,15 +80,15 @@ func generateTraceID() string {
 func MapServiceErrorToResponse(err error) (int, ErrorCode, string) {
 	switch err {
 	case service.ErrNotFound:
-		return http.StatusNotFound, ErrorCodeNotFound, "The requested resource was not found"
+		return http.StatusNotFound, ErrorCodeNotFound, messages.Text(messages.MsgStatementNotFound)
 	case service.ErrDeleted:
-		return http.StatusGone, ErrorCodeNotFound, "The requested resource has been deleted"
+		return http.StatusGone, ErrorCodeNotFound, messages.Text(messages.MsgStatementNotFound)
 	case service.ErrForbidden:
-		return http.StatusForbidden, ErrorCodeForbidden, "You do not have permission to access this resource"
+		return http.StatusForbidden, ErrorCodeForbidden, messages.Text(messages.MsgInsufficientPermissions)
 	case service.ErrBillingParse:
-		return http.StatusInternalServerError, ErrorCodeInternalError, "An internal error occurred while processing your request"
+		return http.StatusInternalServerError, ErrorCodeInternalError, messages.Text(messages.MsgFailedRetrievePlans)
 	default:
-		return http.StatusInternalServerError, ErrorCodeInternalError, "An unexpected error occurred"
+		return http.StatusInternalServerError, ErrorCodeInternalError, messages.Text(messages.MsgValidationFailed)
 	}
 }
 
@@ -103,7 +104,7 @@ func RespondWithAuthError(c *gin.Context, message string) {
 
 // RespondWithNotFoundError sends a not found error response
 func RespondWithNotFoundError(c *gin.Context, resource string) {
-	message := fmt.Sprintf("%s not found", resource)
+	message := messages.Text(messages.MsgResourceNotFoundWithName, resource)
 	RespondWithError(c, http.StatusNotFound, ErrorCodeNotFound, message)
 }
 

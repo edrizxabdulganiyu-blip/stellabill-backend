@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/xeipuuv/gojsonschema"
+	"stellarbill-backend/internal/messages"
 	"stellarbill-backend/openapi"
 )
 
@@ -68,7 +69,7 @@ func OpenAPIRequestBodyValidation() gin.HandlerFunc {
 		if c.Request.Body == nil {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 				"error":   "validation_failed",
-				"message": "missing request body",
+				"message": messages.Text(messages.MsgMissingRequestBody),
 			})
 			return
 		}
@@ -78,7 +79,7 @@ func OpenAPIRequestBodyValidation() gin.HandlerFunc {
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 				"error":   "validation_failed",
-				"message": "invalid request body",
+				"message": messages.Text(messages.MsgInvalidRequestBody),
 			})
 			return
 		}
@@ -93,7 +94,7 @@ func OpenAPIRequestBodyValidation() gin.HandlerFunc {
 			}
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 				"error":   "validation_failed",
-				"message": "missing request body",
+				"message": messages.Text(messages.MsgMissingRequestBody),
 			})
 			return
 		}
@@ -134,7 +135,7 @@ func OpenAPIRequestBodyValidation() gin.HandlerFunc {
 
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{
 				"error":   "validation_failed",
-				"message": "request body does not conform to OpenAPI schema",
+				"message": messages.Text(messages.MsgRequestBodyDoesNotConformToOpenAPISchema),
 				"details": details,
 			})
 			return
@@ -144,15 +145,13 @@ func OpenAPIRequestBodyValidation() gin.HandlerFunc {
 	}
 }
 
-
-
 // minimal io.NopCloser alternative to avoid importing io everywhere in this file.
 func ioNopCloser(r *bytes.Reader) *nopCloser { return &nopCloser{r: r} }
 
 type nopCloser struct{ r *bytes.Reader }
 
 func (n *nopCloser) Read(p []byte) (int, error) { return n.r.Read(p) }
-func (n *nopCloser) Close() error              { return nil }
+func (n *nopCloser) Close() error               { return nil }
 
 // ginPathToOpenAPIPath converts Gin route patterns to OpenAPI path patterns.
 // It prefers gin's FullPath() (e.g. /api/v1/items/:id) but can fall back to URL path.
@@ -170,4 +169,3 @@ func ginPathToOpenAPIPath(fullPath string, urlPath string) string {
 	}
 	return strings.Join(parts, "/")
 }
-

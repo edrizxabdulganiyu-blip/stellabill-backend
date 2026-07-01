@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"golang.org/x/text/unicode/norm"
+	"stellarbill-backend/internal/messages"
 )
 
 var validate *validator.Validate
@@ -34,7 +35,7 @@ type FieldError struct {
 // BindAndValidateJSON binds the request body to a struct and validates it
 func BindAndValidateJSON(c *gin.Context, s interface{}) []FieldError {
 	if err := c.ShouldBindJSON(s); err != nil {
-		return []FieldError{{Field: "body", Message: "Invalid JSON payload"}}
+		return []FieldError{{Field: "body", Message: messages.Text(messages.MsgInvalidJSONPayload)}}
 	}
 
 	return ValidateStruct(s)

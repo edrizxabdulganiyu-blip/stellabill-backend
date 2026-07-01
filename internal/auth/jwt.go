@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"stellarbill-backend/internal/messages"
 )
 
 type contextKey string
@@ -35,14 +36,14 @@ func JWTMiddleware(cfg Config) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			authHeader := r.Header.Get("Authorization")
 			if authHeader == "" {
-				respondWithError(w, http.StatusUnauthorized, "missing authorization header")
+				respondWithError(w, http.StatusUnauthorized, messages.Text(messages.MsgMissingAuthorizationHeader))
 				return
 			}
 
 			// Expecting "Bearer <token>"
 			parts := strings.Split(authHeader, " ")
 			if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
-				respondWithError(w, http.StatusUnauthorized, "invalid authorization format")
+				respondWithError(w, http.StatusUnauthorized, messages.Text(messages.MsgInvalidAuthorizationFormat))
 				return
 			}
 
@@ -58,18 +59,17 @@ func JWTMiddleware(cfg Config) func(http.Handler) http.Handler {
 			})
 
 			if err != nil || !token.Valid {
-				respondWithError(w, http.StatusUnauthorized, "invalid or expired token")
+				respondWithError(w, http.StatusUnauthorized, messages.Text(messages.MsgInvalidOrExpiredToken))
 				return
 			}
 
 			// Validate Issuer and Audience if configured
 			if cfg.Issuer != "" && claims.Issuer != cfg.Issuer {
-				respondWithError(w, http.StatusUnauthorized, "invalid issuer")
+				respondWithError(w, http.StatusUnauthorized, messages.Text(messages.MsgInvalidIssuer))
 				return
 			}
 			if cfg.Audience != "" && !stringInSlice(cfg.Audience, claims.Audience) {
-				respondWithError(w, http.StatusUnauthorized, "invalid audience")
-				return
+				respondWithError(w, http.StatusUnauthorized, messages.Text(messages.MsgInvalidAudience))
 			}
 
 			// Attach principal to request context
@@ -118,9 +118,9 @@ func NewTokenGenerator(secret string) *TokenGenerator {
 // generateToken creates a token with given claims.
 func (tg *TokenGenerator) generateToken(userID, email, role, tenantID string, expiresAt time.Time) (string, error) {
 	claims := Claims{
-		UserID: userID,
-		Email:  email,
-		Role:   Role(role),
+		UserID:   userID,
+		Email:    email,
+		Role:     Role(role),
 		TenantID: "test-tenant",
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    tg.issuer,
@@ -173,4 +173,3 @@ func (tg *TokenGenerator) GenerateTokenWithoutUserID(email, role string) (string
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(tg.secret)
 }
-
